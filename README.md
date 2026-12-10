@@ -1,71 +1,52 @@
-<p align="center">
-  <img src="assets/s2prune_logo.png" alt="S²Prune" width="240">
-</p>
+# ✂️ S²Prune: Spatially Structured Visual Token Pruning for Multimodal Large Language Models
 
-<h2 align="center">
-  S²Prune: Spatially Structured Visual Token Pruning<br>
-  for Multimodal Large Language Models
-</h2>
+*A training-free visual token pruning method that preserves spatial coverage, adapts token density to local structure, and selects informative local representatives.*
 
-<p align="center">
-  Yuanyuan Jia &nbsp;·&nbsp; Shunpu Tang &nbsp;·&nbsp; Qianqian Yang<br>
-  <sub>Zhejiang University</sub>
-</p>
+**Yuanyuan Jia · Shunpu Tang · Qianqian Yang**<br>Zhejiang University
 
-<p align="center">
-  <a href="https://arxiv.org/abs/2609.01224"><strong>Paper</strong></a> &nbsp;·&nbsp;
-  <a href="#quick-start"><strong>Quick start</strong></a> &nbsp;·&nbsp;
-  <a href="docs/evaluation.md"><strong>Evaluation</strong></a> &nbsp;·&nbsp;
-  <a href="#citation"><strong>Citation</strong></a>
-</p>
+[📄&nbsp;**Paper**](https://arxiv.org/abs/2609.01224) &nbsp; [🤗&nbsp;**Model**](https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct) &nbsp; [🚀&nbsp;**Quick&nbsp;Start**](#quick-start) &nbsp; [📋&nbsp;**Evaluation**](docs/evaluation.md)
 
-<p align="center">
-  <img src="assets/s2prune_framework.png" alt="S²Prune: spatial token-budget allocation followed by response-aware local sampling" width="100%">
-  <br>
-  <sub>Allocate tokens by spatial structure, then select informative local representatives.</sub>
-</p>
+## 📰 News
 
-**S²Prune** is a training-free method for reducing visual tokens in multimodal large language models. This release provides a fixed-budget implementation for **Qwen2.5-VL-7B-Instruct**, with physical sequence pruning after decoder Layer 0.
+🔥 **S²Prune has been accepted to WACV 2027!**
 
-> **News:** S²Prune has been accepted to **WACV 2027**.
+## 👁️ Overview <a id="overview"></a>
 
-## Overview
+Visual token pruning reduces the inference cost of multimodal large language models. However, importance- and diversity-based selection can concentrate tokens in particular parts of an image, while uniform spatial sampling can miss fine local details. **S²Prune preserves broad spatial coverage while allocating more tokens to structurally rich regions.**
 
-### Method at a glance
+![Comparison of importance-based, diversity-based, spatial-based, and S²Prune structure-adaptive token selection](assets/s2prune_comparison.png)
 
-| Stage | Operation |
-| :--- | :--- |
-| **Allocate** | Distribute the visual-token budget according to regional structural complexity. |
-| **Select** | Keep one representative per local cell using early representation change. |
-| **Compact** | Shorten the decoder sequence while preserving token order, M-RoPE coordinates, and text and special tokens. |
+S²Prune separates **where to spend the token budget** from **which local tokens to retain**. It first allocates tokens using regional Laplacian variation, then selects local representatives using **Early Representation Change (ERC)** from the first decoder block. The method requires **no additional training or learned selector**.
 
-### Token budget profiles
+![S²Prune framework: structural-density allocation and response-aware local sampling, followed by physical sequence pruning](assets/s2prune_framework.png)
 
-The released protocol starts with **576 visual tokens** from a **672 × 672** image.
+1. **Allocate.** Give every coarse region at least one token, then distribute the remaining budget according to local structural complexity.
+2. **Select.** Partition each region into local cells and retain the token with the highest ERC score in each cell.
+3. **Compact.** Shorten the sequence after decoder Layer 0, preserving token order, M-RoPE coordinates, and all text and special tokens.
 
-| Visual-token budget | Coarse grid | Tokens retained | Token reduction |
-| ---: | :---: | ---: | ---: |
-| 32 | 4 × 4 | 5.6% | 94.4% |
-| 64 | 5 × 5 | 11.1% | 88.9% |
-| 128 | 8 × 8 | 22.2% | 77.8% |
-| 192 | 9 × 9 | 33.3% | 66.7% |
+See the [method guide](docs/method.md) for the allocation rule, selection score, and implementation details.
 
-[Method and implementation details](docs/method.md) &nbsp;·&nbsp; [Released configuration](configs/qwen2_5_vl_7b.json)
+## 📊 Results
 
-## Installation
+> **Keep 32 of 576 visual tokens and retain 79.3% of full-model performance.**<br>S²Prune removes 94.4% of visual tokens before the remaining decoder layers.
 
-### Tested environment
+Results on **Qwen2.5-VL-7B-Instruct**, as reported in [Table 1 and supplementary Table S2 of the paper](https://arxiv.org/html/2609.01224v1#S4.T1):
 
-| Component | Version |
-| :--- | :--- |
-| Python | 3.8.10 |
-| CUDA | 12.1 |
-| PyTorch | 2.4.1 |
-| Transformers | 4.49.0 |
+| Visual tokens | Token reduction | Average score ↑ | Performance retained ↑ |
+| :--- | ---: | ---: | ---: |
+| 576 · Full model | — | 68.9 | 100.0% |
+| 192 | 66.7% | 65.9 | 95.5% |
+| 128 | 77.8% | 64.0 | 92.1% |
+| 64 | 88.9% | 60.6 | 87.0% |
+| **32** | **94.4%** | **55.9** | **79.3%** |
 
-Use the pinned versions in [requirements.txt](requirements.txt): the pruning implementation depends on the released Qwen decoder and cache APIs.
+Average score follows the paper's ten-benchmark protocol, with MME divided by 28. Performance retained is the mean of the ten pruned-to-full score ratios. The paper uses local reference-match scoring for MM-Vet; see the [evaluation guide](docs/evaluation.md#outputs-and-scoring) for official scoring.
 
-### Set up the repository
+## ⚙️ Setup <a id="installation"></a>
+
+### 🏝️ Environment
+
+The reported environment uses **Python 3.8.10**, **CUDA 12.1**, **PyTorch 2.4.1**, and **Transformers 4.49.0**. Use the pinned [requirements](requirements.txt) to match the released Qwen decoder and cache APIs.
 
 ```bash
 git clone https://github.com/yuanyuanjia71-spec/S2Prune.git
@@ -78,21 +59,19 @@ python -m pip install -r requirements.txt
 python -m pip install -e .
 ```
 
-## Quick start
+### 📦 Model
 
-### 1. Select a checkpoint
-
-| Backbone | Checkpoint |
-| :--- | :--- |
-| Qwen2.5-VL-7B-Instruct | [Hugging Face](https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct) |
-
-Set the model ID, or replace it with the path to a local snapshot:
+The released implementation supports [**Qwen2.5-VL-7B-Instruct**](https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct). Set its Hugging Face model ID, or use a local checkpoint path:
 
 ```bash
 export MODEL_PATH="Qwen/Qwen2.5-VL-7B-Instruct"
 ```
 
-### 2. Run one image
+Inputs are resized to **672 × 672**, producing **576** decoder-visible visual tokens. The supported budgets are **32, 64, 128, and 192**; their coarse grids and other protocol settings are recorded in [configs/qwen2_5_vl_7b.json](configs/qwen2_5_vl_7b.json).
+
+### 🚀 Quick Start <a id="quick-start"></a>
+
+Run one image through all four token budgets:
 
 ```bash
 python scripts/smoke_test.py \
@@ -101,10 +80,10 @@ python scripts/smoke_test.py \
   --device cuda:0
 ```
 
-The smoke test runs **all four budgets**. It checks the number, uniqueness, and order of selected tokens, then verifies that generation completes.
+The smoke test checks token counts, uniqueness, and order, then verifies that generation completes.
 
 <details>
-<summary>Expected token-count checks (abbreviated)</summary>
+<summary>Expected token-count checks</summary>
 
 ```text
 PASS B=32 grid=4x4 visual=576->32 ...
@@ -115,20 +94,22 @@ PASS B=192 grid=9x9 visual=576->192 ...
 
 </details>
 
-## Evaluation
+## 📋 Evaluation <a id="evaluation"></a>
 
-### Supported benchmarks
+### 📊 Data
+
+Model weights and benchmark datasets are downloaded separately. The evaluator supports these data interfaces:
 
 | Data interface | Benchmarks |
 | :--- | :--- |
 | Native dataset loaders | VQAv2, TextVQA, VizWiz, MMBench, ScienceQA, POPE, MME |
 | Normalized JSON/JSONL manifests | MMMU, GQA, MM-Vet |
 
-Use `--dataset MMVet` for the MM-Vet benchmark. Model weights and benchmark data are downloaded separately.
+Use `--dataset MMVet` for MM-Vet. See the [evaluation guide](docs/evaluation.md) for data layouts, manifest fields, default splits, and benchmark-specific scoring.
 
-### Run a benchmark
+### 🖥️ Run a benchmark
 
-Evaluate MMBench with a 64-token budget:
+Evaluate **MMBench** while retaining **64 visual tokens**:
 
 ```bash
 python scripts/evaluate.py \
@@ -142,10 +123,12 @@ python scripts/evaluate.py \
   --output-dir outputs/mmbench_en_b64
 ```
 
-<details>
-<summary>Evaluate MMMU with a normalized manifest</summary>
+Change `--budget` to `32`, `128`, or `192` to evaluate another token budget. All options are listed by `python scripts/evaluate.py --help`.
 
-Prepare the manifest using the [documented schema](docs/evaluation.md#normalized-manifests), then run:
+<details>
+<summary>Evaluate MMMU using a normalized manifest</summary>
+
+Prepare a manifest using the [documented schema](docs/evaluation.md#normalized-manifests), then run:
 
 ```bash
 python scripts/evaluate.py \
@@ -159,51 +142,45 @@ python scripts/evaluate.py \
 
 </details>
 
-### Output files
+Each run saves `summary.json`, `per_sample.csv`, and `run_config.json`, plus `image_cache/` when required. MM-Vet requires an external judge for official evaluation; official benchmark scripts remain authoritative.
 
-| Output | Contents |
-| :--- | :--- |
-| `summary.json` | Aggregate scores and run metadata |
-| `per_sample.csv` | Predictions, token selections, regional budgets, and timing |
-| `run_config.json` | Model and evaluation parameters |
-| `image_cache/` | Decoded images when required by parquet-backed datasets |
+## 🧪 Reproducibility <a id="reproducibility"></a>
 
-See the [evaluation guide](docs/evaluation.md) for data formats, default splits, runtime options, and benchmark-specific scoring.
-
-## Reproducibility
-
-Run the allocator regression checks from the repository root. These checks do not require model weights, benchmark data, or CUDA.
+Run the allocator regression checks without model weights, benchmark data, or CUDA:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The [released configuration](configs/qwen2_5_vl_7b.json) records the model, image size, token budgets, precision, and seed. Each evaluation run saves its parameters in `run_config.json`.
+The [released configuration](configs/qwen2_5_vl_7b.json) records image size, token budgets, precision, and seed. Each evaluation saves its runtime parameters in `run_config.json`.
 
-## Project structure
-
-```text
-S2Prune/
-├── s2prune/          Allocation, selection, pruning, and data adapters
-├── scripts/          Single-image checks and benchmark evaluation
-├── configs/          Released model and token-budget settings
-├── tests/            Allocator regression checks
-├── docs/             Method and evaluation guides
-├── assets/           Wordmark and method overview
-└── CITATION.cff      Machine-readable citation metadata
-```
-
-## Documentation
+## 🗂️ Documentation <a id="documentation"></a>
 
 | Resource | Contents |
 | :--- | :--- |
-| [Method guide](docs/method.md) | Allocation rule, selection score, sequence pruning, and source map |
-| [Evaluation guide](docs/evaluation.md) | Benchmarks, manifests, commands, outputs, and reproducibility |
-| [Configuration](configs/qwen2_5_vl_7b.json) | Exact settings of the released protocol |
+| [Method guide](docs/method.md) | Allocation, local selection, pruning guarantees, and source map |
+| [Evaluation guide](docs/evaluation.md) | Datasets, manifests, commands, outputs, and scoring |
+| [Released configuration](configs/qwen2_5_vl_7b.json) | Model and token-budget settings |
 
-## Citation
+<details>
+<summary>Repository structure <a id="project-structure"></a></summary>
 
-If you use S²Prune in your research, please cite:
+```text
+S2Prune/
+├── assets/           Paper figures and wordmark
+├── configs/          Released model and token-budget settings
+├── docs/             Method and evaluation guides
+├── s2prune/          Allocation, selection, pruning, and data adapters
+├── scripts/          Single-image checks and benchmark evaluation
+├── tests/            Allocator regression checks
+└── CITATION.cff      Machine-readable citation metadata
+```
+
+</details>
+
+## 🔖 Citation <a id="citation"></a>
+
+If you find S²Prune useful for your research, please cite our paper:
 
 ```bibtex
 @misc{jia2026s2prune,
@@ -219,3 +196,7 @@ If you use S²Prune in your research, please cite:
 ```
 
 Citation-manager metadata is available in [CITATION.cff](CITATION.cff).
+
+## 🏅 Acknowledgements
+
+We thank the [Qwen2.5-VL](https://github.com/QwenLM/Qwen2.5-VL) and [Hugging Face Transformers](https://github.com/huggingface/transformers) teams for their open-source contributions.
