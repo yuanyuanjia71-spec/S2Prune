@@ -2,13 +2,25 @@
   <img src="assets/s2prune_logo.png" alt="S²Prune" width="240">
 </p>
 
-# ✂️ S²Prune: Spatially Structured Visual Token Pruning for Multimodal Large Language Models
+<h1 align="center">
+  ✂️ S²Prune: Spatially Structured Visual Token Pruning for Multimodal Large Language Models
+</h1>
 
-*A training-free visual token pruning method that preserves spatial coverage, adapts token density to local structure, and selects informative local representatives.*
+<p align="center">
+  <em>A training-free visual token pruning method that preserves spatial coverage, adapts token density to local structure, and selects informative local representatives.</em>
+</p>
 
-**Yuanyuan Jia · Shunpu Tang · Qianqian Yang**<br>Zhejiang University
+<p align="center">
+  <strong>Yuanyuan Jia · Shunpu Tang · Qianqian Yang</strong><br>
+  Zhejiang University
+</p>
 
-[📄&nbsp;**Paper**](https://arxiv.org/abs/2609.01224) &nbsp; [🤗&nbsp;**Model**](https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct) &nbsp; [🚀&nbsp;**Quick&nbsp;Start**](#quick-start) &nbsp; [📋&nbsp;**Evaluation**](docs/evaluation.md)
+<p align="center">
+  <a href="https://arxiv.org/abs/2609.01224"><strong>📄&nbsp;Paper</strong></a> &nbsp;
+  <a href="https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct"><strong>🤗&nbsp;Model</strong></a> &nbsp;
+  <a href="#quick-start"><strong>🚀&nbsp;Quick&nbsp;Start</strong></a> &nbsp;
+  <a href="docs/evaluation.md"><strong>📋&nbsp;Evaluation</strong></a>
+</p>
 
 ## 📰 News
 
