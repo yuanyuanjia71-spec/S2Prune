@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/s2prune_logo.png" alt="S²Prune" width="240">
+</p>
+
 # ✂️ S²Prune: Spatially Structured Visual Token Pruning for Multimodal Large Language Models
 
 *A training-free visual token pruning method that preserves spatial coverage, adapts token density to local structure, and selects informative local representatives.*
